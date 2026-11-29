@@ -1,0 +1,30 @@
+/* Conative brand on a square, ruled layout. No rounded corners, no pills. */
+:root{--ground:#F6F0EB;--panel:#FFFFFF;--head:#FBF8F4;--line:#E4DCD2;--line2:#EFE8E0;--ink:#292826;--fg2:#6B6862;--fg3:#9A958D;--peri:#8595C7;--peri-ink:#4E5E9E;--orange:#E39A4C;
+  --serif:"Coustard",Georgia,"New York",serif;--sans:"Instrument Sans",-apple-system,"Segoe UI",sans-serif;--mono:"Space Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;border-radius:0!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.5 var(--sans)}
+h1{font:400 28px/1.15 var(--serif);margin:0;letter-spacing:-.4px}
+h1 .m{color:var(--fg3)}
+h2{font:400 18px/1.25 var(--serif);margin:0}
+.eyebrow{font:400 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg2)}
+.panel{background:var(--panel);padding:14px 18px}
+.strip{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+.strip>div{background:var(--panel);padding:14px 16px}
+.tk{font:400 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg2)}
+.tv{font:400 30px/1.1 var(--serif);margin-top:4px}
+.ts{font-size:12.5px;color:var(--fg2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--head);font:400 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+.sub{display:block;font-size:12px;color:var(--fg2)}
+.tag{display:inline-block;padding:2px 7px;font:400 10.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--ink);white-space:nowrap}
+.tag.ok{background:var(--ink);color:#FAFAFA}
+.tag.app{color:var(--peri-ink);border-color:var(--peri)}
+.tag.pre{background:var(--orange);border-color:var(--orange)}
+button{font:600 13px var(--sans);cursor:pointer;min-height:32px;padding:0 13px;border:1px solid var(--ink);background:var(--panel);color:var(--ink)}
+button.pri{background:var(--ink);color:#FAFAFA}
+button:hover{background:var(--ground)}button.pri:hover{background:#000}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--fg2)}
+.frame{padding:12px;background:linear-gradient(160deg,#9FB6F4,#8FC3F2 50%,#9DD6EE)}
