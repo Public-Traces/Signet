@@ -12,9 +12,6 @@
   body{max-width:640px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);min-height:100vh;background:var(--ground)}
   .top{padding:18px 20px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
   .top::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--peri),var(--orange),var(--peri-ink))}
-  .paste{padding:14px 20px 16px;background:var(--head);border-bottom:1px solid var(--line)}
-  textarea{width:100%;min-height:150px;margin-top:8px;padding:10px 12px;border:1px solid var(--line);background:var(--panel);font:13.5px/1.55 var(--sans);color:var(--ink);resize:vertical}
-  textarea:focus{outline:2px solid var(--peri);outline-offset:-1px}
   .sum,.key>div{padding-left:20px;padding-right:20px}
   .doc{margin-left:20px;margin-right:20px}
   .rest>.tk{padding:0 20px}
@@ -26,13 +23,9 @@
   <div class="top">
     <div class="eyebrow">Conative</div>
     <h1 style="margin-top:6px;font-size:26px">Check an email</h1>
-    <div class="note" id="intro">This email carries a verification link. Paste the email's text to check it against the link.</div>
+    <div class="note" id="intro">This is the email as the sender's Mac signed it, marked by how each part was entered.</div>
   </div>
-  <div class="paste" id="pasteBox">
-    <div class="tk">The email you received</div>
-    <textarea id="text" spellcheck="false" placeholder="Copy the email from its first line down to the line that starts &quot;Typed with Conative&quot;, and paste it here."></textarea>
-  </div>
-  <div id="result" hidden>
+  <div id="result">
     <div class="sum">
       <div class="row" style="justify-content:space-between;align-items:baseline">
         <div class="big" id="rPct"></div>
@@ -44,13 +37,10 @@
       <div class="note" id="rTier"></div>
     </div>
     <div class="key" id="rKey"></div>
-    <div class="doc" id="rDoc" aria-label="The email, marked by how the sender entered each part"></div>
-    <div class="rest" id="rRestBox" hidden>
-      <div class="tk">Not covered by the link</div>
-      <div class="doc dim" id="rRest"></div>
-    </div>
+    <div class="doc" id="rDoc" aria-label="The email as signed, marked by how the sender entered each part"></div>
+    <div class="rest" id="rRestBox" hidden><div class="doc dim" id="rRest"></div></div>
   </div>
-  <div class="foot">Checked in this page only. The email you paste is not stored or sent anywhere, and this page makes no network requests. The percentage shows how the text was entered, not who composed it.</div>
+  <div class="foot">Checked in this page only. The email's text travels inside the link, after the #, which browsers never send to this site, and this page makes no network requests. The percentage shows how the text was entered, not who composed it.</div>
 <script src="receipt.js"></script>
 <script src="marks.js"></script>
 <script src="check.js"></script>

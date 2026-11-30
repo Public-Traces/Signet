@@ -5,7 +5,10 @@
 // you, and WebCrypto.
 //
 // The link. A paragraph that starts "Typed with Conative:" and links to
-//   <check page>#r=<token>       token = JWS compact, ES256, signed on the sender's Mac
+//   <check page>#r=<token>&t=<text>   token = JWS compact, ES256, signed on the sender's Mac;
+//                                     text = the covered text in standard form, deflated
+// The check page shows that text, marked, exactly as signed: the reader reviews the
+// email the way a teacher reviews a submission, and nothing is pasted.
 // It covers exactly the text above it, from the top of the email. Anything below it
 // (a quoted thread, a footer added by a mail server, a second link) is not covered and
 // is shown as such. Only the first link in an email counts.
@@ -14,8 +17,9 @@
 // trimmed, runs of spaces become one space, blank lines are dropped, lines join with
 // "\n", Unicode NFC. Lengths and runs are in UTF-16 code units of that form.
 //
-// What a check believes: the signature (with the key in the token), the text hash, the
-// counts recomputed from the signed runs. Never a percentage stated anywhere else.
+// What a check believes: the signature (with the key in the token), the text in the link
+// matching the signed hash, the counts recomputed from the signed runs. Never a
+// percentage stated anywhere else.
 
 globalThis.ConativeReceipt = (() => {
   const LINE = /^Typed with Conative:[^\n]*/m;
@@ -112,51 +116,85 @@ globalThis.ConativeReceipt = (() => {
     return c;
   }
 
-  // Check a token against the text of the email it arrived in.
-  // state: malformed | unsupported | bad-signature | match | changed
-  async function check(token, raw) {
+  // The email's text travels in the link too, after "&t=": the standard form, deflated,
+  // base64url. The token's doc hash binds it, so the check page can show exactly what
+  // was signed without anyone pasting anything.
+  const MAX_TEXT = 200000;
+  function b64url(buf) {
+    let s = '';
+    for (const b of new Uint8Array(buf)) s += String.fromCharCode(b);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  async function pack(text) {
+    const z = new Blob([enc(text)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return b64url(await new Response(z).arrayBuffer());
+  }
+  async function unpack(s) {
+    const z = new Blob([b64urlBytes(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const rd = z.getReader(), parts = [];
+    let n = 0;
+    for (;;) {   // stop early on anything that inflates past the size limit
+      const { done, value } = await rd.read();
+      if (done) break;
+      n += value.length;
+      if (n > MAX_TEXT * 4) { rd.cancel(); throw new Error('too long'); }
+      parts.push(value);
+    }
+    return new TextDecoder('utf-8', { fatal: true }).decode(await new Blob(parts).arrayBuffer());
+  }
+  function packedFrom(href) {
+    try {
+      let u = new URL(href);
+      if (/safelinks\.protection\.outlook\.com$/i.test(u.hostname) && u.searchParams.get('url')) u = new URL(u.searchParams.get('url'));
+      const m = /(?:^|[#&])t=([A-Za-z0-9_\-]+)/.exec(u.hash);
+      return m ? m[1] : null;
+    } catch { return null; }
+  }
+
+  // Open a link: check the signature, then the text it carries against the signed hash.
+  // state: malformed | unsupported | bad-signature | no-text | damaged | ok
+  // Only "ok" carries a percentage; nothing else is ever shown as a result.
+  async function open(token, packed) {
     const t = parse(token);
     if (!t || !t.payload || typeof t.payload !== 'object') return { state: 'malformed' };
     const p = t.payload;
-    if (t.header.alg !== 'ES256' || p.v !== 2 || p.typ !== 'email' || Object.keys(p).some(k => !FIELDS.has(k))) return { state: 'unsupported', payload: p };
+    if (t.header.alg !== 'ES256' || p.v !== 2 || p.typ !== 'email' || Object.keys(p).some(k => !FIELDS.has(k))) return { state: 'unsupported' };
     let sigOk = false, kidOk = false;
     try {
       const pub = b64urlBytes(p.pub);
-      kidOk =hex(await crypto.subtle.digest('SHA-256', pub)).slice(0, 16) === p.kid;
+      kidOk = hex(await crypto.subtle.digest('SHA-256', pub)).slice(0, 16) === p.kid;
       const key = await crypto.subtle.importKey('raw', pub, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
       sigOk = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, t.sig, enc(t.input));
     } catch { sigOk = false; }
-    if (!sigOk || !kidOk) return { state: 'bad-signature', payload: p };
-
+    if (!sigOk || !kidOk) return { state: 'bad-signature' };
     const counts = countsOf(p);
     const total = counts.typed + counts.automated + counts.pasted + counts.other + counts.before;
-    if (total !== p.len || (Array.isArray(p.runs) && ['typed', 'automated', 'pasted', 'other', 'before'].some(k => counts[k] !== Number(p.counts[k])))) {
-      return { state: 'unsupported', payload: p };
-    }
-    const sp = split(raw);
-    const c = canon(sp.covered);
-    let lines = c.text ? c.text.split('\n') : [];
-    let covered = c.text, above = '';
-    let same = covered.length === p.len && (await sha256hex(covered)) === p.doc;
-    // Text copied from a mail app often brings lines from above the message (From:,
-    // Subject:). Try without up to 15 top lines; whatever is dropped is shown as not
-    // covered, so this can only narrow what the link vouches for, never widen it.
-    for (let i = 1; !same && i <= 15 && i < lines.length; i++) {
-      const sub = lines.slice(i).join('\n');
-      if (sub.length === p.len && (await sha256hex(sub)) === p.doc) {
-        same = true; above = lines.slice(0, i).join('\n'); covered = sub; lines = lines.slice(i);
-      }
-    }
-    const hashes = await Promise.all(lines.map(l => paraHash(p.salt, l)));
-    const signed = new Set(p.paras);
-    const matched = hashes.map(h => signed.has(h));
-    const found = new Set(hashes);
-    const missing = p.paras.filter(h => !found.has(h)).length;
+    if (total !== p.len || (Array.isArray(p.runs) && Object.keys(counts).some(k => counts[k] !== Number(p.counts[k])))) return { state: 'unsupported' };
+    if (!packed) return { state: 'no-text' };
+    let text;
+    try { text = await unpack(packed); } catch { return { state: 'damaged' }; }
+    if (text.length !== p.len || canon(text).text !== text || (await sha256hex(text)) !== p.doc) return { state: 'damaged' };
     return {
-      state: same ? 'match' : 'changed', payload: p, counts, len: p.len,
+      state: 'ok', payload: p, counts, len: p.len, text,
+      runs: Array.isArray(p.runs) ? p.runs : null,
       pct: Math.round((100 * counts.typed) / p.len),   // recomputed from the signed counts
-      covered, lines, matched, missing, above, rest: sp.rest, at: new Date(p.iat * 1000),
+      at: new Date(p.iat * 1000),
     };
+  }
+
+  // Compare the signed text with the email it arrived in (the side panel only). The
+  // signed text is what gets shown; this only says whether the email still says it.
+  async function compare(signed, raw) {
+    const sp = split(raw);
+    let lines = canon(sp.covered).text.split('\n').filter(Boolean);
+    let above = '';
+    // text copied from a mail app can bring lines from above the message (From:, Subject:)
+    for (let i = 0; i <= 15 && i < lines.length; i++) {
+      if (lines.slice(i).join('\n') === signed) { above = lines.slice(0, i).join('\n'); return { same: true, above, rest: sp.rest }; }
+    }
+    const have = new Set(lines);
+    const want = signed.split('\n');
+    return { same: false, found: want.filter(l => have.has(l)).length, total: want.length, rest: sp.rest };
   }
 
   // Draw text with origin marks into `el`, as text nodes only (email text is untrusted).
@@ -177,5 +215,5 @@ globalThis.ConativeReceipt = (() => {
     if (pos < text.length) el.append(document.createTextNode(text.slice(pos)));
   }
 
-  return { clean, strip, split, canon, toRuns, sha256hex, paraHash, randomHex, tokenFrom, parse, check, countsOf, drawMarked, NAMES };
+  return { clean, strip, split, canon, toRuns, sha256hex, paraHash, randomHex, tokenFrom, packedFrom, pack, parse, open, compare, countsOf, drawMarked, NAMES, MAX_TEXT };
 })();

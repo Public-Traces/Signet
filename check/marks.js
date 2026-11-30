@@ -78,35 +78,35 @@ globalThis.ConativeMarks = (() => {
     el.scrollTop = keep;
   }
 
-  // The result of checking a link, drawn into the elements in `els`.
-  function received(r, ownKid, els) {
-    const tag = { match: ['Matches', 'tag ok'], changed: ['Changed', 'tag pre'], 'bad-signature': ['Not valid', 'tag pre'] }[r.state] || ['Unreadable', 'tag'];
-    els.tag.textContent = tag[0];
-    els.tag.className = tag[1];
-    const valid = r.state === 'match' || r.state === 'changed';
-    els.key.hidden = els.bar.hidden = !valid;
-    if (!valid) {
+  // A verification link, opened: the email exactly as its sender's Mac signed it, marked
+  // by how each part was entered. `cmp` (side panel only) says whether the email in front
+  // of the reader still says the same. A percentage is shown only for intact text.
+  const NOPE = {
+    'bad-signature': ["The link's signature doesn't check. Treat this email as having no verification link.", 'Not valid'],
+    damaged: ["The email's text in this link doesn't match what was signed, so the link was cut short or changed. Treat it as having no verification link.", 'Damaged'],
+    'no-text': ["This link was made by an earlier demo build and doesn't carry the email's text. Ask the sender for a new one.", 'Old link'],
+  };
+  function signed(r, ownKid, els, cmp) {
+    const ok = r.state === 'ok';
+    els.key.hidden = els.bar.hidden = els.doc.hidden = !ok;
+    els.restBox.hidden = true;
+    if (els.cmp) { els.cmp.hidden = true; els.cmp.textContent = ''; }
+    if (!ok) {
+      const [line, tag] = NOPE[r.state] || ["This link can't be read by this version of Conative.", 'Unreadable'];
+      els.tag.textContent = tag;
+      els.tag.className = 'tag pre';
       els.pct.textContent = 'No valid link';
-      els.line.textContent = r.state === 'bad-signature'
-        ? "The link's signature doesn't check. Treat this email as having no verification link."
-        : "This link can't be read by this version of Conative.";
-      els.signed.textContent = '';
-      els.tier.textContent = '';
-      doc(els.doc, r.covered || '', null);
-      els.restBox.hidden = true;
+      els.line.textContent = line;
+      els.signed.textContent = els.tier.textContent = '';
+      els.doc.replaceChildren();
       return;
     }
     const p = r.payload, k = r.counts;
+    els.tag.textContent = !cmp ? 'Signed' : cmp.same ? 'Matches the email' : 'Email differs';
+    els.tag.className = !cmp || cmp.same ? 'tag ok' : 'tag pre';
     els.pct.textContent = r.pct + '% typed';
-    if (r.state === 'match') {
-      els.line.textContent = fmt(k.typed) + ' of ' + fmt(r.len) + " characters were typed on the sender's keyboard." +
-        (k.before ? ' ' + fmt(k.before) + " couldn't be measured (there before Conative was watching) and count as not typed." : '');
-    } else {
-      const ok = r.matched.filter(Boolean).length;
-      els.line.textContent = "This email's text is not what was signed. " + ok + ' of ' + r.lines.length +
-        ' paragraphs still match' + (r.missing ? ', ' + r.missing + ' signed paragraphs are missing' : '') +
-        '. The percentage is for the email as it was sent, not for what is here.';
-    }
+    els.line.textContent = fmt(k.typed) + ' of ' + fmt(r.len) + " characters were typed on the sender's keyboard." +
+      (k.before ? ' ' + fmt(k.before) + " couldn't be measured (there before Conative was watching) and count as not typed." : '');
     const when = r.at.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     els.signed.textContent = (p.kid === ownKid ? 'Signed on this Mac' : 'Signed by key ' + p.kid) + ', ' + when + '.' +
       (p.key === 'enclave' ? ' The key is held in the Secure Enclave.' : '') +
@@ -115,28 +115,24 @@ globalThis.ConativeMarks = (() => {
     const c = fromCounts(k);
     bar(els.bar, c);
     key(els.key, c, 'sender');
-    if (r.state === 'match') {
-      doc(els.doc, r.covered, Array.isArray(p.runs) ? p.runs : null);
-      if (!Array.isArray(p.runs)) {
-        const n = document.createElement('div');
-        n.className = 'note';
-        n.textContent = 'The sender shared the percentage only, not which parts were typed.';
-        els.doc.prepend(n);
-      }
-    } else {
-      els.doc.replaceChildren();
-      r.lines.forEach((l, i) => {
-        const d = document.createElement('span');
-        d.className = 'ln' + (r.matched[i] ? '' : ' chg');
-        if (!r.matched[i]) d.title = 'Changed since it was signed';
-        d.textContent = l;
-        els.doc.append(d);
-      });
+    doc(els.doc, r.text, r.runs);
+    if (!r.runs) {
+      const n = document.createElement('div');
+      n.className = 'note';
+      n.textContent = 'The sender shared the percentage only, not which parts were typed.';
+      els.doc.prepend(n);
     }
-    const outside = [r.above, r.rest].filter(Boolean);
-    els.restBox.hidden = !outside.length;
-    els.rest.textContent = outside.join('\n\n');
+    if (cmp && els.cmp) {
+      els.cmp.hidden = false;
+      els.cmp.textContent = cmp.same
+        ? 'The email you are reading says exactly this.'
+        : "The email you are reading is not the same as this signed text: " + cmp.found + ' of ' + cmp.total +
+          ' signed paragraphs appear in it unchanged. What is shown here is what was signed.';
+      const outside = [cmp.above, cmp.rest].filter(Boolean);
+      els.restBox.hidden = !outside.length;
+      els.rest.textContent = outside.join('\n\n');
+    }
   }
 
-  return { fmt, tally, bar, key, doc, received };
+  return { fmt, tally, bar, key, doc, signed };
 })();

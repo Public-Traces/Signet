@@ -1,26 +1,25 @@
-// Conative check page. The token comes from the link's #fragment, which browsers never
-// send to a server; the email text is pasted here and checked in this page.
+// Conative check page. Everything comes from the link's #fragment, which browsers never
+// send to a server: the signed token and the email's text. The page checks one against
+// the other and shows the email exactly as signed. Nothing here can be typed into.
 
 const $ = id => document.getElementById(id);
 const R = globalThis.ConativeReceipt, M = globalThis.ConativeMarks;
-const token = R.tokenFrom(location.href);
 
 async function run() {
+  const token = R.tokenFrom(location.href);
   if (!token) {
     $('intro').textContent = 'Open this page from a "Check this email" link in an email.';
-    $('pasteBox').hidden = true;
+    $('result').hidden = true;
     return;
   }
-  const raw = $('text').value;
-  if (!raw.trim()) { $('result').hidden = true; return; }
-  const res = await R.check(token, raw);
-  $('result').hidden = false;
-  M.received(res, null, {
+  const res = await R.open(token, R.packedFrom(location.href));
+  $('intro').textContent = res.state === 'ok'
+    ? "This is the email as the sender's Mac signed it, marked by how each part was entered."
+    : 'This link could not be checked.';
+  M.signed(res, null, {
     tag: $('rTag'), pct: $('rPct'), bar: $('rBar'), line: $('rLine'), signed: $('rSigned'), tier: $('rTier'),
     key: $('rKey'), doc: $('rDoc'), rest: $('rRest'), restBox: $('rRestBox'),
   });
 }
-
-let t = 0;
-$('text').addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 150); });
+addEventListener('hashchange', run);
 run();
