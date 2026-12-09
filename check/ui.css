@@ -1,30 +1,43 @@
-/* Conative brand on a square, ruled layout. No rounded corners, no pills. */
-:root{--ground:#F6F0EB;--panel:#FFFFFF;--head:#FBF8F4;--line:#E4DCD2;--line2:#EFE8E0;--ink:#292826;--fg2:#6B6862;--fg3:#9A958D;--peri:#8595C7;--peri-ink:#4E5E9E;--orange:#E39A4C;
-  --serif:"Coustard",Georgia,"New York",serif;--sans:"Instrument Sans",-apple-system,"Segoe UI",sans-serif;--mono:"Space Mono",ui-monospace,Menlo,monospace}
-*{box-sizing:border-box;border-radius:0!important}
-body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.5 var(--sans)}
+/* Conative look, from the December 2026 deck: paper #FDF6F0, ink #292826, periwinkle #8595C7,
+   rounded cards, pill buttons and tags, and the deck's textures where colour is wanted.
+   Shared byte for byte with check/ (guards.sh). Fonts are bundled; see licences/. */
+@font-face{font-family:"Coustard";src:url("coustard.ttf") format("truetype");font-weight:400;font-display:block}
+@font-face{font-family:"Instrument Sans";src:url("instrumentsans.ttf") format("truetype");font-weight:400 700;font-stretch:75% 100%;font-display:block}
+:root{--ground:#FDF6F0;--panel:#FFFFFF;--head:#FBF7F2;--line:#E9E2DA;--line2:#F1EBE4;--ink:#292826;--fg2:#5A5753;--fg3:#8A857E;--peri:#8595C7;--peri-ink:#455893;--tint:#EEF0F8;--orange:#E39A4C;
+  --r:16px;--r2:10px;--shade:0 1px 2px rgba(41,40,38,.04),0 8px 24px rgba(41,40,38,.07);
+  --serif:"Coustard",Georgia,"New York",serif;--sans:"Instrument Sans",-apple-system,"Segoe UI",sans-serif;--mono:"Instrument Sans",-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 h1{font:400 28px/1.15 var(--serif);margin:0;letter-spacing:-.4px}
-h1 .m{color:var(--fg3)}
+h1 .m,.hl{color:var(--peri)}
 h2{font:400 18px/1.25 var(--serif);margin:0}
-.eyebrow{font:400 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg2)}
-.panel{background:var(--panel);padding:14px 18px}
-.strip{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+.lock{display:flex;align-items:center;gap:7px;font:400 17px/1 var(--serif);letter-spacing:-.2px}.lock img{width:24px;height:auto;display:block}
+.band{height:6px;background:#7884BD url(tex-keys.jpg) center/cover}
+.eyebrow{font:500 12px var(--sans);color:var(--fg2)}
+.panel{background:var(--panel);padding:14px 18px;border-radius:var(--r);box-shadow:var(--shade)}
+.strip{display:grid;gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden}
 .strip>div{background:var(--panel);padding:14px 16px}
-.tk{font:400 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg2)}
+.tk{font:500 12px var(--sans);color:var(--fg2)}
 .tv{font:400 30px/1.1 var(--serif);margin-top:4px}
 .ts{font-size:12.5px;color:var(--fg2)}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{background:var(--head);font:400 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fg2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head);font:500 12px var(--sans);color:var(--fg2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
-td.num,th.num{text-align:right;font-family:var(--mono)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .sub{display:block;font-size:12px;color:var(--fg2)}
-.tag{display:inline-block;padding:2px 7px;font:400 10.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--ink);white-space:nowrap}
+.tag{display:inline-block;padding:2px 10px;font:500 12px var(--sans);border:1px solid var(--ink);border-radius:999px;white-space:nowrap}
 .tag.ok{background:var(--ink);color:#FAFAFA}
 .tag.app{color:var(--peri-ink);border-color:var(--peri)}
 .tag.pre{background:var(--orange);border-color:var(--orange)}
-button{font:600 13px var(--sans);cursor:pointer;min-height:32px;padding:0 13px;border:1px solid var(--ink);background:var(--panel);color:var(--ink)}
+button{font:600 13px var(--sans);cursor:pointer;min-height:34px;padding:0 15px;border:1px solid var(--ink);border-radius:999px;background:var(--panel);color:var(--ink)}
 button.pri{background:var(--ink);color:#FAFAFA}
 button:hover{background:var(--ground)}button.pri:hover{background:#000}
+:focus-visible{outline:2px solid var(--peri-ink);outline-offset:2px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .muted{color:var(--fg2)}
-.frame{padding:12px;background:linear-gradient(160deg,#9FB6F4,#8FC3F2 50%,#9DD6EE)}
+/* typed share as a bar: ink for typed, line for the rest */
+.tbar{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg2);font-variant-numeric:tabular-nums;width:100%}
+.tbar i{flex:1;height:6px;border-radius:999px;background:var(--line);overflow:hidden;display:block;min-width:40px}
+.tbar i b{display:block;height:100%;background:var(--ink);border-radius:999px}
+.tbar.nm i{background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px)}
+.frame{padding:12px;border-radius:calc(var(--r) + 6px);background:#8A97C9 url(tex-lilac.jpg) center/cover}

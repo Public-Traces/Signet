@@ -14,7 +14,7 @@ async function run() {
   }
   const res = await R.open(token, R.packedFrom(location.href));
   $('intro').textContent = res.state === 'ok'
-    ? "This is the email as the sender's Mac signed it, marked by how each part was entered."
+    ? "Here’s the email exactly as the sender’s Mac signed it, marked to show how each part was entered."
     : 'This link could not be checked.';
   M.signed(res, null, {
     tag: $('rTag'), pct: $('rPct'), bar: $('rBar'), line: $('rLine'), signed: $('rSigned'), tier: $('rTier'),

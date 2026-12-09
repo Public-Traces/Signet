@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Check an email</title>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="marks.css">
 <style>
-  body{max-width:640px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);min-height:100vh;background:var(--ground)}
+  body{max-width:640px;margin:0 auto;min-height:100vh;background:var(--ground)}
+  .band{height:8px}
   .top{padding:18px 20px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
-  .top::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--peri),var(--orange),var(--peri-ink))}
   .sum,.key>div{padding-left:20px;padding-right:20px}
   .doc{margin-left:20px;margin-right:20px}
   .rest>.tk{padding:0 20px}
@@ -20,10 +20,11 @@
 </style>
 </head>
 <body>
+  <div class="band"></div>
   <div class="top">
-    <div class="eyebrow">Conative</div>
-    <h1 style="margin-top:6px;font-size:26px">Check an email</h1>
-    <div class="note" id="intro">This is the email as the sender's Mac signed it, marked by how each part was entered.</div>
+    <div class="lock"><img src="mark.svg" alt="">conative</div>
+    <h1 style="margin-top:16px;font-size:28px">Check <span class="hl">an email.</span></h1>
+    <div class="note" id="intro">Here’s the email exactly as the sender’s Mac signed it, marked to show how each part was entered.</div>
   </div>
   <div id="result">
     <div class="sum">
@@ -40,7 +41,7 @@
     <div class="doc" id="rDoc" aria-label="The email as signed, marked by how the sender entered each part"></div>
     <div class="rest" id="rRestBox" hidden><div class="doc dim" id="rRest"></div></div>
   </div>
-  <div class="foot">Checked in this page only. The email's text travels inside the link, after the #, which browsers never send to this site, and this page makes no network requests. The percentage shows how the text was entered, not who composed it.</div>
+  <div class="foot">Everything is checked right here in your browser. The email’s text rides inside the link, after the #, which browsers never send to a website, and this page doesn’t make any network requests. The percentage shows how the text was entered, not who came up with it.</div>
 <script src="receipt.js"></script>
 <script src="marks.js"></script>
 <script src="check.js"></script>
